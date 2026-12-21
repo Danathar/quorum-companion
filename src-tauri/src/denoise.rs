@@ -25,8 +25,9 @@ use silero_vad_crs::SileroVad;
 
 /// The companion's audio rate, the rate the helpers emit and the contract expects.
 pub const SAMPLE_RATE_HZ: usize = 16_000;
-/// Silero's window at 16 kHz: 512 samples (32 ms).
-const VAD_WINDOW: usize = 512;
+/// Silero's window at 16 kHz: 512 samples (32 ms). The barge-in trigger (barge.rs) scores the
+/// same window.
+pub const VAD_WINDOW: usize = 512;
 /// RNNoise's native frame: 480 samples at 48 kHz, i.e. 160 samples (10 ms) at 16 kHz.
 const RNNOISE_FRAME_16K: usize = 160;
 const RNNOISE_FRAME_48K: usize = 480;
@@ -35,7 +36,7 @@ pub const DEFAULT_HIGHPASS_HZ: f32 = 80.0;
 /// The default Silero probability above which a window counts as speech.
 pub const DEFAULT_VAD_THRESHOLD: f32 = 0.5;
 /// Windows kept after the last speech window, so a word's tail is never clipped to silence.
-const SPEECH_HANGOVER_WINDOWS: usize = 2;
+pub const SPEECH_HANGOVER_WINDOWS: usize = 2;
 const BYTES_PER_SAMPLE: usize = 2;
 const I16_MAX: f32 = i16::MAX as f32;
 const I16_MIN: f32 = i16::MIN as f32;
