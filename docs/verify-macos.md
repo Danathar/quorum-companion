@@ -100,6 +100,16 @@ The [#194](https://github.com/hivecommons/quorum-companion/issues/194) session i
 - **The fixture is complete where the hive's copy of the stream may not be** (409 gap resyncs), and the hive transcript's timestamps are on the companion's chunk clock, not the recorders' clocks — compare through the noted wall-clock times and the sync mark.
 - **The setup is invalid for the fixture if the default input or output is not the built-in hardware** (a headset, headphones, an aggregate device): the microphone no longer hears the call, and the laptop-speakers case cannot be recorded.
 
+## H. Diagnostics
+
+After the run (Stop pressed, call left), copy the newest lines of your diagnostics log into the report's Diagnostics row, so a fault that already left the window still reaches the report as the log's own line instead of a note from memory:
+
+```
+tail -n 50 "$HOME/Library/Application Support/dev.hivecommons.quorum-companion/diagnostics.log"
+```
+
+The log holds no meeting ids, participant names, transcript or reply text, audio, URLs or tokens by design, so pasting it into the issue is safe. The log accumulates across sessions and builds, so note the time you pressed Start and keep only the lines whose `at` timestamp (UTC) is after it; older lines are not from this run. A `capability` line is not a fault. On a machine that has never logged anything the file does not exist yet, and the command above then reports a missing file: that is not a failure. If there are no lines from this run, or no file, record "empty" or "no file" rather than leaving the row out. On the issue form, paste the lines into its Diagnostics field (the results template's Diagnostics row can then just say "see the Diagnostics field").
+
 ## Results template (paste into a platform verification issue)
 
 ```
@@ -118,6 +128,7 @@ Echo suppression (laptop speakers): other participant once, not twice pass/fail/
 Betty's voice (app: ): BlackHole 2ch listed pass/fail | no device disables tick pass/fail | unticked answers in window only pass/fail | disclosure then reply heard by other participant pass/fail | not on own speakers pass/fail | "(spoken)" in window pass/fail | no duplicate chat line, no speech diagnostic pass/fail | Stop mid-reply falls back to text pass/fail
 Shared fixture (only if this call was the #194 session, section G): parallel recorders ran yes/no | five cases cut yes/no | prepare.sh accepted pass/fail/n.a.
 Permission re-asked after update: yes/no/did not update
+Diagnostics (newest lines; the log holds no tokens or URLs by design): (this run's lines only; "empty" or "no file" if none; or "see the Diagnostics field")
 Notes / errors:
 Verdict: verified on a real call / not verified
 ```

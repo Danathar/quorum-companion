@@ -67,6 +67,16 @@ This exercises the helper's `outputs` and `play` modes (`pw-play` into one sink,
 - The diagnostics log (`~/.local/share/dev.hivecommons.quorum-companion/diagnostics.log`) may hold the failure as its last line; copy it into Notes rather than summarising it.
 - Known, not a fail: with no Secret Service provider running, saving the token shows section B step 3's clear error — that is the expected path, not a fault. The `parec` fallback engaging where `pw-record` cannot take the per-node target (PipeWire 0.3.48, or a session manager that refuses the link) is backend selection, not a failure: record which backend ran (C step 5); capture must still work on both. And the helper exiting when the meeting app goes away is by design — only an exit while the app is still in the call is a failure.
 
+## F. Diagnostics
+
+After the run (Stop pressed, call left), copy the newest lines of your diagnostics log into the report's Diagnostics row, so a fault that already left the window still reaches the report as the log's own line instead of a note from memory:
+
+```
+tail -n 50 ~/.local/share/dev.hivecommons.quorum-companion/diagnostics.log
+```
+
+The log holds no meeting ids, participant names, transcript or reply text, audio, URLs or tokens by design, so pasting it into the issue is safe. The log accumulates across sessions and builds, so note the time you pressed Start and keep only the lines whose `at` timestamp (UTC) is after it; older lines are not from this run. A `capability` line is not a fault. On a machine that has never logged anything the file does not exist yet, and the command above then reports a missing file: that is not a failure. If there are no lines from this run, or no file, record "empty" or "no file" rather than leaving the row out. On the issue form, paste the lines into its Diagnostics field (the results template's Diagnostics row can then just say "see the Diagnostics field").
+
 ## Results template (paste into a platform verification issue)
 
 ```
@@ -83,6 +93,7 @@ Speech filter (on): quiet speech kept pass/fail | non-speech noise not transcrib
 Echo suppression (laptop speakers): other participant once, not twice pass/fail/n.a. | own speech over echo kept pass/fail/n.a.
 Betty's voice (app: ): Betty sink listed pass/fail | own voice heard through Monitor of Betty (loopback) pass/fail | no device disables tick pass/fail | unticked answers in window only pass/fail | disclosure then reply heard by other participant pass/fail | not on own speakers pass/fail | "(spoken)" in window pass/fail | no duplicate chat line, no speech diagnostic pass/fail | player in helper log: pw-play / paplay | Stop mid-reply falls back to text pass/fail | sink removed falls back to text pass/fail
 Second machine (other PipeWire generation): (same block)
+Diagnostics (newest lines; the log holds no tokens or URLs by design): (this run's lines only; "empty" or "no file" if none; or "see the Diagnostics field")
 Notes / errors:
 Verdict: verified on a real call / not verified
 ```
