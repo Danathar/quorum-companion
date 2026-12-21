@@ -29,7 +29,9 @@ move a published tag) apply from the moment the tag is pushed.
    gate, not the quality bar: the feature decisions (smart-turn
    [#148](https://github.com/hivecommons/quorum-companion/issues/148), barge-in
    [#154](https://github.com/hivecommons/quorum-companion/issues/154)) are
-   judged on their own evidence and their toggles can stay off.
+   judged on their own evidence and their toggles can stay off. The one exception is a
+   security patch — [Cut a security patch](#cut-a-security-patch) below waives this gate
+   and records the waiver on the release.
 2. **The signing identity is in place.** All three `MACOS_SIGNING_*` secrets,
    or a deliberate decision to ship ad-hoc — never a partial setup: the
    workflow fails a tag build that has only some of them. An ad-hoc release
@@ -41,7 +43,92 @@ move a published tag) apply from the moment the tag is pushed.
    the secrets before tagging, not after.
 3. **Nothing is half-landed.** Everything under "Unreleased" in
    [CHANGELOG.md](../CHANGELOG.md) ships in this release, so anything that
-   should ride it is merged before the bump retitles the section.
+   should ride it is merged before the bump retitles the section. A security
+   patch holds this gate narrowed to its cherry-picked fix —
+   [Cut a security patch](#cut-a-security-patch) below.
+
+## Cut a security patch
+
+A fix for a vulnerability reported through [SECURITY.md](../SECURITY.md) does
+not queue behind the gates above. An installed copy stays exposed for exactly
+as long as no release carries the fix, and the startup update check
+([#165](https://github.com/hivecommons/quorum-companion/issues/165)) can only
+offer a release that exists — so the delivery step of the disclosure promise
+is the tag push itself, and holding it for a gate about feature defaults buys
+the patch nothing. A security fix therefore ships as its own patch release —
+[#252](https://github.com/hivecommons/quorum-companion/issues/252) recommended
+this, as its option A, and this runbook adopts it — cut like this:
+
+1. **Branch from the last release tag, not the tip.** The patch is
+   `vX.Y.(Z+1)` — one patch version above the release the fix applies to
+   (`v0.2.0`'s is `v0.2.1`) — branched from that release's tag with the fix
+   commits cherry-picked onto it. Never cut it from `main`'s tip: the tip
+   carries every half-landed feature under "Unreleased" that gate 3 exists to
+   hold back, and a security release that also ships feature work is a
+   feature release wearing the exception.
+2. **The dogfood gate is waived, on the record.** Gate 1 gates the release
+   that ships the off-by-default features; a patch cut from a release tag
+   ships no toggle and changes no default, so the report would tell the patch
+   nothing. The waiver is not silent: the release notes carry a sentence of
+   their own saying this release waives the dogfood gate as a security patch
+   and naming where the report is tracked — the issue, or the coordinated
+   disclosure timeline agreed with the reporter while the report is private.
+   The release workflow writes the notes itself (the `gh release create …
+   --notes` line in `.github/workflows/release.yml`'s "Publish the release"
+   step), so the sentence is appended after publishing, carrying the
+   workflow's text forward unchanged:
+
+   ```sh
+   { gh release view vX.Y.(Z+1) --json body -q .body; echo; echo "<the waiver sentence>"; } \
+     | gh release edit vX.Y.(Z+1) --notes-file -
+   ```
+
+   The tag does not inherit the sentence from the changelog.
+   Gate 2 holds as written — the signing identity is set before tagging — and
+   gate 3 holds in the same spirit narrowed to the patch: it contains exactly
+   the cherry-picked fix and nothing else, with "Unreleased" left for the
+   next train (next step).
+3. **The changelog section is the patch's, not Unreleased's.** Give the patch
+   release its own `## X.Y.Z` section in [CHANGELOG.md](../CHANGELOG.md)
+   holding only the security fix — cherry-picked with the fix commits if the
+   entry was already public, written at the disclosure time the reporter
+   agreed to if it was not — and leave `## Unreleased` untouched above it, so
+   the next train still ships everything it was holding.
+4. **Everything else runs unchanged, except where the branch decides it.**
+   The version bump (the same version-bearing files and refreshed lockfiles),
+   the checks, the Homebrew cask and the "say which release is current" sweep
+   run exactly as the sections below describe. Two things differ, because the
+   patch branch is cut from a release tag and is not `main`:
+   - **The bump is a commit on the patch branch, not a pull request into
+     `main`.** The [Bump the version](#bump-the-version) section's first
+     bullet (retitle `## Unreleased`) does not apply — step 3 already gave the
+     patch its own section and left `## Unreleased` alone — and its "one pull
+     request" framing assumes a branch off `main`. Bump the version-bearing
+     files on the patch branch in their own commit and tag *that* commit;
+     the [Tag](#tag) section's merge commit is what a `main`-based release
+     tags, and a branch off the tag has none. A pull request from the patch
+     branch into `main` would also carry the tag's history backwards and try
+     to undo everything merged since.
+   - **The changelog section comes back to `main` by its own pull request.**
+     Once the release is out, one small pull request against `main` applies
+     the patch's `## X.Y.Z` section and the version bump, and removes the
+     same fix's bullet from `## Unreleased` where `main` still held it. It
+     applies those hunks rather than merging the patch branch, for the reason
+     above. Without it, `main` keeps calling a shipped fix unreleased, and
+     the next train's notes list the fix a second time.
+   The docs that called the fix unreleased change with the patch, because a
+   released fix is no longer unreleased.
+5. **The reporter's timeline governs.** The patch is cut on the schedule
+   coordinated with the reporter
+   ([SECURITY.md](../SECURITY.md), "What to Expect"), and only the credit they
+   agreed to appears in the release notes.
+
+This is the exception's whole extent: every other release, security fixes
+included when no report is waiting on them, rides the full gate. If the first
+outside report
+([#247](https://github.com/hivecommons/quorum-companion/issues/247)) changes
+the calculus — an installed base large enough to shift what an expedite costs
+— that issue's revisit edits this section, not the gate.
 
 ## Bump the version
 
@@ -68,7 +155,9 @@ committed after it:
 
 ## Tag
 
-Tag the bump pull request's merge commit and push the tag:
+Tag the bump pull request's merge commit and push the tag (a security patch
+tags the bump commit on its own branch instead, since it is cut from a release
+tag rather than `main` — [Cut a security patch](#cut-a-security-patch)):
 
 ```sh
 git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z
@@ -86,7 +175,10 @@ git tag vX.Y.Z <merge-commit> && git push origin vX.Y.Z
 - The signing identity, its designated requirement and what the run printed:
   [macos-signing.md](macos-signing.md), "Verify on the next release".
 - `gh release view vX.Y.Z --repo hivecommons/quorum-companion`: the notes, the
-  assets, and `SHA256SUMS` covering every attached file.
+  assets, and `SHA256SUMS` covering every attached file. For a security
+  patch, this also checks the waiver sentence made it into the notes (step 2
+  of [Cut a security patch](#cut-a-security-patch)); add it now if the edit
+  was missed.
 
 ## Update the Homebrew cask
 
