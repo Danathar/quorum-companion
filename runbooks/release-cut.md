@@ -128,6 +128,27 @@ signal, not a gate: fix it before the next cut, not during it.
    condition fired on the quorum tag alone would have skipped this check for
    the feature still missing.
 
+One release trigger is time-sensitive rather than gated: the hive's TLS
+certificate is validated against the public root set the app bundles at
+build time (`webpki-roots`, the boundary decided on
+[#282](https://github.com/hivecommons/quorum-companion/issues/282)), and a
+hive-side certificate rotation — the chain re-issued under a root newer
+than the set the last release bundles — strands every older installed copy
+on `cannot trust the hive's certificate` while the hive itself is healthy
+(the discriminator and the person-side fix are step 7 of
+[capture-not-streaming.md](capture-not-streaming.md),
+[#337](https://github.com/hivecommons/quorum-companion/issues/337)).
+Dependabot's weekly cargo bumps reach only this repository's lockfile, and
+installed copies change only on reinstall, so only a release carrying a
+current root set repairs them: when the hive rotates its certificate, the
+`webpki-roots` bump is time-sensitive and is not left to ride the ordinary
+cadence. A rotation that strands a measured installed base is the event the
+one-train posture's reopen trigger names (gate 1 above,
+[#247](https://github.com/hivecommons/quorum-companion/issues/247) — an
+installed base large enough that holding fixes strands someone measurable);
+until then the bump rides the next train, cut promptly once the cycle's
+report is filed.
+
 ## Cut a security patch
 
 A fix for a vulnerability reported through [SECURITY.md](../SECURITY.md) does
