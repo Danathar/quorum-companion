@@ -127,15 +127,23 @@ fn entry_exists(dir: &Path) -> bool {
     dir.join(DESKTOP_FILE).is_file()
 }
 
+/// "Absolute" in the POSIX world these paths come from (`$XDG_CONFIG_HOME`, `$HOME`, an
+/// AppImage's `$APPIMAGE`): a leading `/`. `Path::is_absolute` would also demand a drive
+/// prefix on Windows, where the helpers never run but their tests do.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn is_posix_absolute(p: &Path) -> bool {
+    p.components().next() == Some(std::path::Component::RootDir)
+}
+
 /// `$XDG_CONFIG_HOME/autostart`, or `~/.config/autostart` when it is unset or not absolute.
 #[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 fn autostart_dir(xdg_config_home: Option<String>, home: Option<String>) -> Option<PathBuf> {
     let config = xdg_config_home
         .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
+        .filter(|p| is_posix_absolute(p))
         .or_else(|| {
             home.map(PathBuf::from)
-                .filter(|p| p.is_absolute())
+                .filter(|p| is_posix_absolute(p))
                 .map(|h| h.join(".config"))
         })?;
     Some(config.join("autostart"))
@@ -147,7 +155,7 @@ fn autostart_dir(xdg_config_home: Option<String>, home: Option<String>) -> Optio
 fn launch_target(appimage: Option<String>, exe: PathBuf) -> PathBuf {
     appimage
         .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
+        .filter(|p| is_posix_absolute(p))
         .unwrap_or(exe)
 }
 
