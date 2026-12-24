@@ -423,7 +423,10 @@ test("ticking Start at login asks the OS at once and shows macOS's approval requ
   $("start-at-login").checked = true;
   await $("start-at-login").on.change();
   const call = calls.find((c) => c.command === "set_start_at_login");
-  assert.deepStrictEqual(call.args, { enabled: true });
+  // args is built inside the vm sandbox, so its prototype is that realm's
+  // Object.prototype: compare the fields, not the object.
+  assert.deepStrictEqual(Object.keys(call.args), ["enabled"]);
+  assert.strictEqual(call.args.enabled, true);
   // No Save: the setting is the OS entry, so nothing goes through save_settings.
   assert.strictEqual(calls.some((c) => c.command === "save_settings"), false);
   assert.strictEqual($("start-at-login").checked, true);
