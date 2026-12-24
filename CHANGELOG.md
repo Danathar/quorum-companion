@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Start the companion when I log in** in Settings, on macOS and Linux ([#270](https://github.com/hivecommons/quorum-companion/issues/270)): off by default, it registers the companion with the OS so it is already running when a call starts. On macOS it is the app's own login item (`SMAppService`; macOS may ask you to allow it in System Settings, General, Login Items); on Linux an XDG autostart entry in `~/.config/autostart`. A login launch is quiet: no window and no prompt until a call starts or you open the app. Turning the setting off removes the entry. Windows follows in a later release.
+
 ## 0.3.0 (2026-12-23)
 
 **macOS signing and permissions.** This release is ad-hoc signed and not notarized. On first launch Gatekeeper blocks it until you choose **Open Anyway** in **System Settings, Privacy & Security**. After updating from an earlier version, macOS may ask again for **Microphone** and **Screen & System Audio Recording** permission. The stable self-signed certificate that ends the repeated permission requests is planned for the release after this one ([#153](https://github.com/hivecommons/quorum-companion/issues/153)).

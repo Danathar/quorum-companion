@@ -60,6 +60,8 @@ async function loadWindow(overrides = {}) {
       max_chunk_bytes: 1048576,
     },
     check_update: null,
+    start_at_login: { supported: true, enabled: false, needs_approval: false },
+    set_start_at_login: { supported: true, enabled: true, needs_approval: false },
     parakeet_status: { downloaded: false, total_bytes: 670619706 },
     download_parakeet: { downloaded: true, fetched_bytes: 670619706 },
     ...overrides,
@@ -399,4 +401,46 @@ test("model download progress reaches the main status, and Settings' row only wh
   assert.match($("status").textContent, /Downloading the transcription model\.\.\. 42%/);
   // Not initiated from Settings: the Settings row keeps its own state.
   assert.doesNotMatch($("download-model-status").textContent, /42%/);
+});
+
+test("Start at login shows the OS's registration and hides on a platform without it", async () => {
+  const on = await loadWindow({
+    start_at_login: { supported: true, enabled: true, needs_approval: false },
+  });
+  assert.strictEqual(on.$("login-section").hidden, false);
+  assert.strictEqual(on.$("start-at-login").checked, true);
+  assert.strictEqual(on.$("start-at-login-status").textContent, "");
+  const off = await loadWindow({
+    start_at_login: { supported: false, enabled: false, needs_approval: false },
+  });
+  assert.strictEqual(off.$("login-section").hidden, true);
+});
+
+test("ticking Start at login asks the OS at once and shows macOS's approval request", async () => {
+  const { $, calls } = await loadWindow({
+    set_start_at_login: { supported: true, enabled: true, needs_approval: true },
+  });
+  $("start-at-login").checked = true;
+  await $("start-at-login").on.change();
+  const call = calls.find((c) => c.command === "set_start_at_login");
+  assert.deepStrictEqual(call.args, { enabled: true });
+  // No Save: the setting is the OS entry, so nothing goes through save_settings.
+  assert.strictEqual(calls.some((c) => c.command === "save_settings"), false);
+  assert.strictEqual($("start-at-login").checked, true);
+  assert.strictEqual($("start-at-login").disabled, false);
+  assert.match($("start-at-login-status").textContent, /System Settings, General, Login Items/);
+});
+
+test("a refused Start at login change puts the box back and says why", async () => {
+  const { $ } = await loadWindow({
+    set_start_at_login: new Error("cannot write the autostart entry: permission denied"),
+  });
+  $("start-at-login").checked = true;
+  await $("start-at-login").on.change();
+  assert.strictEqual($("start-at-login").checked, false);
+  assert.strictEqual($("start-at-login").disabled, false);
+  assert.strictEqual(
+    $("start-at-login-status").textContent,
+    "cannot write the autostart entry: permission denied",
+  );
 });

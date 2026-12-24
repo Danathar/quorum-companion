@@ -18,6 +18,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod audio;
+mod autostart;
 mod barge;
 mod denoise;
 mod diagnostics;
@@ -328,6 +329,33 @@ fn save_settings(
         settings::set_token(&url, &t)?;
     }
     get_settings(app)
+}
+
+/// The "Start at login" setting as the OS has it (autostart.rs, #270). The OS registration is
+/// the setting, so this is read from the OS, never from settings.json.
+#[tauri::command]
+fn start_at_login() -> Result<autostart::Status, String> {
+    autostart::status()
+}
+
+/// Turns start at login on or off at once (no Save needed): on adds the OS entry, off removes it.
+#[tauri::command]
+fn set_start_at_login(app: AppHandle, enabled: bool) -> Result<autostart::Status, String> {
+    let status = autostart::set(enabled);
+    if let Err(e) = &status {
+        fault(&app, Component::Config, Kind::Config, "start at login", e);
+    }
+    status
+}
+
+/// Brings the window forward. A launch that is not a quiet login launch (#270) and the macOS
+/// Dock reopen use it; the window starts hidden (tauri.conf.json) until one of them shows it.
+fn show_main(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
 }
 
 /// The update check asks GitHub at most once per launch (#165): the first `check_update` that
@@ -820,15 +848,41 @@ fn main() {
             parakeet_status,
             download_parakeet,
             recent_diagnostics,
-            check_update
+            check_update,
+            start_at_login,
+            set_start_at_login
         ])
         .setup(|app| {
+            // #270: an existing start-at-login entry is rewritten to start this copy (Linux), so
+            // an update or a moved AppImage cannot leave it pointing at an old one.
+            if let Err(e) = autostart::refresh() {
+                fault(
+                    app.handle(),
+                    Component::Config,
+                    Kind::Config,
+                    "start at login",
+                    &e,
+                );
+            }
             start_detector(app.handle());
             Ok(())
         })
         .build(context)
         .expect("error while building the companion")
         .run(|app, event| {
+            if let tauri::RunEvent::Ready = event {
+                // #270: a login launch starts quietly — the window stays hidden while the
+                // detector runs, and a call or opening the app brings it forward. Every other
+                // launch shows the window at once, as before.
+                if !autostart::launched_at_login(std::env::args()) {
+                    show_main(app);
+                }
+            }
+            // The Dock icon, or opening the app again from Finder, brings a hidden window back.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = event {
+                show_main(app);
+            }
             if let tauri::RunEvent::Exit = event {
                 stop_session(app, true);
                 if let Ok(mut d) = app.state::<AppState>().detector.lock() {

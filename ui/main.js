@@ -77,6 +77,38 @@ async function saveSettings() {
   }
 }
 
+// "Start at login" (#270) is the OS's own registration, read back from the Rust side; the
+// section stays hidden on a platform this build cannot register on.
+function applyStartAtLogin(s) {
+  $("login-section").hidden = !s.supported;
+  $("start-at-login").checked = s.enabled;
+  $("start-at-login-status").textContent = s.needs_approval
+    ? "macOS lists the companion as needing your approval: allow it in System Settings, General, Login Items, or it will not start at login."
+    : "";
+}
+
+async function loadStartAtLogin() {
+  try {
+    applyStartAtLogin(await invoke("start_at_login"));
+  } catch (e) {
+    $("login-section").hidden = false;
+    $("start-at-login-status").textContent = `Cannot read the login setting: ${e}`;
+  }
+}
+
+async function setStartAtLogin() {
+  const box = $("start-at-login");
+  box.disabled = true;
+  try {
+    applyStartAtLogin(await invoke("set_start_at_login", { enabled: box.checked }));
+  } catch (e) {
+    box.checked = !box.checked;
+    $("start-at-login-status").textContent = String(e);
+  } finally {
+    box.disabled = false;
+  }
+}
+
 async function refreshApps() {
   try {
     const apps = await invoke("list_apps");
@@ -370,6 +402,7 @@ $("refresh-outputs").addEventListener("click", refreshOutputs);
 $("test-speech").addEventListener("click", testSpeech);
 $("test-connection").addEventListener("click", testConnection);
 $("download-model").addEventListener("click", downloadModel);
+$("start-at-login").addEventListener("change", setStartAtLogin);
 $("manual-start").addEventListener("click", () => {
   const opt = $("apps").selectedOptions[0];
   if (opt) ask({ bundle_id: opt.value, app: opt.dataset.app, name: opt.textContent });
@@ -456,6 +489,7 @@ async function checkUpdate() {
 
 (async () => {
   await loadSettings();
+  await loadStartAtLogin();
   await refreshOutputs();
   await refreshApps();
   await refreshModelStatus();
