@@ -2868,6 +2868,7 @@ dependencies = [
  "libc",
  "ndarray",
  "nnnoiseless",
+ "objc2",
  "ort",
  "quorum-capture-common",
  "reqwest 0.12.28",

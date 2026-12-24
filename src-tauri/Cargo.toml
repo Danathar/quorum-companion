@@ -50,6 +50,12 @@ ndarray = "0.17"
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# Start at login on macOS (autostart.rs, #270): SMAppService and the login-item Apple Event,
+# called through the Objective-C runtime. objc2 is already in the lockfile through Tauri, so this
+# adds no new crate.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.52", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
 
