@@ -21,7 +21,9 @@ runner retirement, toolchain drift or a dead pinned download
 ([#370](https://github.com/hivecommons/quorum-companion/issues/370)) then
 surfaces as a red scheduled run on `main` — weeks before it could block an
 emergency patch — rather than as a blocked release. A red scheduled run is a
-signal, not a gate: fix it before the next cut, not during it.
+signal between cuts that becomes a gate at the cut: between cuts, fix it
+before the next one; at a cut, step 5 of the "Before you cut" list below
+holds the tag until it is fixed.
 
 ## Before you cut
 
@@ -134,6 +136,24 @@ signal, not a gate: fix it before the next cut, not during it.
    v0.7.5, but the hive route came a day later, so one item whose unpark
    condition fired on the quorum tag alone would have skipped this check for
    the feature still missing.
+5. **The last weekly rehearsals passed.** Nothing in this repository opens an
+   issue when a scheduled run of `release.yml`, `ci.yml` or `ci-linux.yml`
+   fails, so look:
+
+   ```sh
+   for w in release.yml ci.yml ci-linux.yml; do
+     gh run list --repo hivecommons/quorum-companion --workflow "$w" \
+       --event schedule --limit 1
+   done
+   ```
+
+   Fix a failed run before tagging. A workflow that lists no run has not been
+   rehearsed on schedule yet. Only `release.yml` can be run by hand (Actions,
+   the workflow, Run workflow — it alone declares `workflow_dispatch`), so
+   read that run's result instead. `ci.yml` and `ci-linux.yml` declare no
+   `workflow_dispatch`, so GitHub offers them no Run workflow button: read
+   their latest run of any event — every pull request and every push to
+   `main` runs both — and hold the cut on a workflow with no run at all.
 
 One release trigger is time-sensitive rather than gated: the hive's TLS
 certificate is validated against the public root set the app bundles at
