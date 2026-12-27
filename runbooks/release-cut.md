@@ -141,8 +141,10 @@ holds the tag until it is fixed.
    ([`.github/workflows/scheduled-run-alert.yml`](../.github/workflows/scheduled-run-alert.yml),
    [#467](https://github.com/hivecommons/quorum-companion/issues/467)), one
    per workflow, that the next passing scheduled run closes — a red rehearsal
-   no longer sits unread between cuts. The issue is the between-cuts signal,
-   not the check; look:
+   no longer sits unread between cuts. The same workflow opens one when the
+   cask drift check or the dogfood overdue check fails on schedule; those two
+   do not hold a cut. The issue is the between-cuts signal, not the check;
+   look:
 
    ```sh
    for w in release.yml ci.yml ci-linux.yml; do
