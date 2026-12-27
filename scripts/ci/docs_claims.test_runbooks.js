@@ -184,8 +184,8 @@ test("a failed scheduled run opens the tracking issue release-cut.md names", () 
   // scheduled workflow run goes only to whoever last edited the schedule, so the runbook step
   // was the only place a red run got seen (#467). The alert workflow is the fix, and
   // release-cut.md's "Before you cut" names it — so the claims the two rest on are guarded
-  // here like every other checkable claim: the alert watches exactly the workflows the
-  // runbook's loop lists, and only their scheduled runs, or a red rehearsal still notifies
+  // here like every other checkable claim: the alert watches the workflows the
+  // runbook's loop lists, and only scheduled runs, or a red rehearsal still notifies
   // nobody while the runbook says it does not.
   const alert = read(".github/workflows/scheduled-run-alert.yml");
   const before = runbookSection("runbooks/release-cut.md", "Before you cut");
@@ -203,11 +203,19 @@ test("a failed scheduled run opens the tracking issue release-cut.md names", () 
     watched !== null,
     ".github/workflows/scheduled-run-alert.yml no longer names the workflows it watches"
   );
+  // Besides the rehearsals, the alert watches the other two scheduled checks: their own issues
+  // report what they find, not that they failed to run. workflow_run matches a workflow's
+  // `name:`, so a rename there would silently drop it from the watch list.
+  const checks = ["homebrew-cask-drift.yml", "dogfood-cycle-overdue.yml"].map((file) => {
+    const name = read(`.github/workflows/${file}`).match(/^name: (.+)$/m);
+    assert.ok(name !== null, `${file} declares no name`);
+    return name[1];
+  });
   assert.deepStrictEqual(
-    watched[1].split(", ").map((name) => `${name}.yml`),
-    loop[1].split(" "),
-    "the scheduled-run alert and release-cut.md's \"Before you cut\" list watch different " +
-      "workflows — change the two together"
+    watched[1].split(", "),
+    [...loop[1].split(" ").map((file) => file.replace(/\.yml$/, "")), ...checks],
+    "the scheduled-run alert must watch release-cut.md's \"Before you cut\" list and the two " +
+      "scheduled checks"
   );
   assert.match(
     alert,
