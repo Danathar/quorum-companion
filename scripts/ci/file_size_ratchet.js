@@ -10,8 +10,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 
 const LIMIT = 800;
-// Warning-only for one release; set to true after it so that a violation fails CI (#481).
-const ENFORCE = false;
+const ENFORCE = true;
 const BASELINE = "scripts/ci/file_size_baseline.json";
 
 function isTestFile(file, source) {

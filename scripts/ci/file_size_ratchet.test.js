@@ -60,12 +60,12 @@ test("the file-size ratchet rejects growth and new large files, and reports entr
   assert.match(stale[1], /Remove split\.rs/);
 });
 
-test("no source file outgrows the file-size baseline (warning-only until enforced)", () => {
+test("no source file outgrows the file-size baseline or the 800-line limit", () => {
   const baseline = JSON.parse(fs.readFileSync(path.join(root, ratchet.BASELINE), "utf8"));
   const { violations, stale } = ratchet.compare(ratchet.measure(root), baseline);
   const report = [...violations, ...stale].map((line) => `file-size ratchet: ${line}`);
   for (const line of report) console.log(line);
-  // The test runner prefixes a test file's output, so a warning is also put in the run summary.
+  // Show violations and suggestions to lower the baseline in the run summary as well as the log.
   if (report.length > 0 && process.env.GITHUB_STEP_SUMMARY) {
     fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report.map((l) => `- ${l}`).join("\n")}\n`);
   }
