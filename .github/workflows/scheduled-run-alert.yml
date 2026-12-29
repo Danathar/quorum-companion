@@ -1,12 +1,12 @@
 name: Scheduled run alert
 
-# A scheduled run of release, ci, ci-linux, the cask drift check or the dogfood overdue check that
-# fails opens one tracking issue per workflow; the next scheduled run that passes closes it. What
-# to do with a red rehearsal:
+# A scheduled run of release, ci, ci-linux, the cask drift check, the dogfood overdue check or the
+# hive certificate chain check that fails opens one tracking issue per workflow; the next scheduled
+# run that passes closes it. What to do with a red rehearsal:
 # runbooks/release-cut.md, "Before you cut".
 on:
   workflow_run:
-    workflows: [release, ci, ci-linux, Homebrew cask drift check, Dogfood cycle overdue check]
+    workflows: [release, ci, ci-linux, Homebrew cask drift check, Dogfood cycle overdue check, Hive certificate chain check]
     types: [completed]
 
 permissions: {}
