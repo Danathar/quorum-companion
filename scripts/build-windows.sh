@@ -19,4 +19,21 @@ cp "capture/windows/target/$TARGET/release/quorum-capture.exe" \
   "src-tauri/binaries/quorum-capture-$TARGET.exe"
 scripts/fetch-smart-turn.sh "$TARGET"
 npx tauri icon app-icon.png --output src-tauri/icons
-npx tauri build --target "$TARGET" --bundles msi
+
+# `tauri build` downloads the WiX toolset the first time it bundles an .msi, and that download
+# is the one step here that depends on a third-party host. A transient failure (a 5xx, a reset
+# connection) used to turn the whole Windows job red, so retry the bundle: Tauri unpacks the
+# toolset only after a download succeeds, so a retry starts clean. A real build error fails
+# the same way each attempt and still fails the job.
+attempts=3
+for attempt in $(seq 1 "$attempts"); do
+  if npx tauri build --target "$TARGET" --bundles msi; then
+    exit 0
+  fi
+  if [ "$attempt" -lt "$attempts" ]; then
+    echo "tauri build failed (attempt $attempt of $attempts); retrying in $((attempt * 20))s" >&2
+    sleep $((attempt * 20))
+  fi
+done
+echo "tauri build failed after $attempts attempts" >&2
+exit 1
