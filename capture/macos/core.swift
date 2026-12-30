@@ -1,10 +1,10 @@
 // The platform-independent logic of the macOS capture helper (quorum-capture), kept apart from
 // main.swift so it compiles and is tested without Core Audio, ScreenCaptureKit or AVFoundation:
 // the meeting-app table, the command line, the frame header, call detection's two-poll grace,
-// the play WAV parser and the small rules the device and voice-processing code apply. It needs
-// only Foundation. scripts/test-macos-core.sh builds it with capture/macos/tests/main.swift and
-// runs the tests; CI runs that on every pull request (ci.yml, macos job). This file plays the
-// role capture/common plays for the two Rust helpers.
+// the dropped-buffer log, the play WAV parser and the small rules the device and
+// voice-processing code apply. It needs only Foundation. scripts/test-macos-core.sh builds it
+// with capture/macos/tests/main.swift and runs the tests; CI runs that on every pull request
+// (ci.yml, macos job). This file plays the role capture/common plays for the two Rust helpers.
 
 import Foundation
 
@@ -167,6 +167,31 @@ let virtualDeviceHints = ["blackhole", "loopback", "soundflower", "vb-cable", "v
 func nameLooksVirtual(_ name: String) -> Bool {
     let lower = name.lowercased()
     return virtualDeviceHints.contains { lower.contains($0) }
+}
+
+// MARK: - Dropped buffers
+
+/// Coalesces the log lines for audio buffers the helper could not convert (#556), the way the
+/// Linux helper's `MicRestarts` coalesces microphone restarts (#530). The first drop of a channel
+/// and step is logged with the reason; the repeats are counted and summarized every
+/// `summaryEvery` drops, so a persistent failure cannot flood the host's bounded diagnostics log.
+struct DropLog {
+    static let summaryEvery = 500
+    private var counts: [String: Int] = [:]
+
+    /// Notes one dropped buffer; the line to log, if any.
+    mutating func note(channel: String, step: String, reason: String) -> String? {
+        let key = channel + "/" + step
+        let count = (counts[key] ?? 0) + 1
+        counts[key] = count
+        if count == 1 {
+            return "dropping \(channel) audio: \(step) failed: \(reason)"
+        }
+        if (count - 1) % DropLog.summaryEvery == 0 {
+            return "dropped \(count) \(channel) audio buffers so far (\(step) failed)"
+        }
+        return nil
+    }
 }
 
 // MARK: - Play WAV
