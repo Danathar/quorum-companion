@@ -133,6 +133,13 @@ sending it**, save, and start a new capture.
    fix it on a branch with a test and a `CHANGELOG.md` line. On builds before
    that hook, a crash left no line at all and the window showed only
    `the capture stopped`.
+10. A diagnostics line with operation `app thread panic` (component `capture`,
+    kind `internal`) is a panic on one of the app's own threads, not the
+    helper's: it names the thread, the file and line, and the reason. If the
+    thread was the capture reader, the app ended the session right after
+    (`the capture stopped`), so the call needs a new start. A repeatable
+    occurrence is a defect in the app: fix it on a branch with a test and a
+    `CHANGELOG.md` line. Builds before this hook left no line at all.
 
 Starting a new call after fixing the cause is enough; there is nothing to
 resume.

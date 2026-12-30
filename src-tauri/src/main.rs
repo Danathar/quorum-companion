@@ -28,6 +28,7 @@ mod echo;
 mod hive;
 mod menubar;
 mod ort_runtime;
+mod panics;
 mod parakeet;
 #[cfg(test)]
 mod resource_soak;
@@ -942,6 +943,7 @@ fn main() {
             set_start_at_login
         ])
         .setup(|app| {
+            panics::install_hook(app.handle().clone());
             // #270: an existing start-at-login entry is rewritten to start this copy (Linux), so
             // an update or a moved AppImage cannot leave it pointing at an old one.
             if let Err(e) = autostart::refresh() {

@@ -25,6 +25,7 @@ src-tauri/src/barge.rs       companion-side barge-in trigger: Silero VAD on the 
 src-tauri/src/denoise.rs     capture speech filter: high-pass, RNNoise, Silero VAD
 src-tauri/src/echo.rs        cross-channel duplicate suppression: `mic` windows that only repeat the `call` sent as digital silence
 src-tauri/src/diagnostics.rs bounded local diagnostics log (ring buffer) for runtime faults, absent hive capabilities and unrecognized microphone users (#257)
+src-tauri/src/panics.rs      app-thread panic hook (#579): one diagnostics line per panic on any app thread, and EndOnPanic ends the session when the reader unwinds from one
 src-tauri/src/hive.rs        hive companion API client
 src-tauri/src/session.rs     capture session: start, reader/sender/turn/speaker/replies threads, stop
 src-tauri/src/settings.rs    the persisted settings model — settings.json in the app's config directory: the hive URL, the display name and every Settings toggle and threshold, saved by write-and-rename with a damaged file reported (#360) — and the companion token in the OS credential store

@@ -30,13 +30,13 @@ use crate::{
 
 /// What to check when the helper stops on its own.
 #[cfg(target_os = "macos")]
-const CAPTURE_STOPPED: &str =
+pub(crate) const CAPTURE_STOPPED: &str =
     "the capture stopped (check Screen & System Audio Recording in System Settings)";
 #[cfg(windows)]
-const CAPTURE_STOPPED: &str =
+pub(crate) const CAPTURE_STOPPED: &str =
     "the capture stopped (the meeting app quit, or Windows refused process loopback)";
 #[cfg(not(any(target_os = "macos", windows)))]
-const CAPTURE_STOPPED: &str = "the capture stopped";
+pub(crate) const CAPTURE_STOPPED: &str = "the capture stopped";
 /// Chunks waiting to be sent; at one second each this is two minutes of audio per channel.
 const SEND_QUEUE: usize = 240;
 const RETRY_DELAY: Duration = Duration::from_millis(750);
@@ -356,6 +356,7 @@ fn spawn_reader(
     barge: Option<Arc<speech::Barge>>,
 ) {
     thread::spawn(move || {
+        let _end_on_panic = crate::panics::EndOnPanic::new(&app, &stop);
         let mut reader = BufReader::new(stdout);
         let mut chunkers: HashMap<Channel, Chunker> = HashMap::new();
         // One filter per channel: Silero keeps streaming state, and only the mic is denoised.
