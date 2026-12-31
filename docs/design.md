@@ -18,6 +18,7 @@ capture/windows/             quorum-capture.exe helper (Rust, WASAPI): detect | 
 capture/linux/               quorum-capture helper (Rust, PipeWire command line tools): detect | list | capture <app> | outputs | play <device>
 capture/common/              quorum-capture-common: resampler, PCM conversion, framing, stdio plumbing, the play WAV parser, the detect state machines and their JSON lines (parsed back by the host's detector as `DetectLine`), and the `list` entry shape, shared by the two Rust helpers and the host (`src-tauri`); see "Shared helper logic decision"
 src-tauri/src/main.rs        Tauri app: commands, detection, consent prompt
+src-tauri/src/app.rs         app-wide infrastructure (#590): AppState, the hive client, app directories, the capture helper command, fault recording — shared by main.rs, session.rs and panics.rs
 src-tauri/src/audio.rs       helper frame protocol, 1 s chunker
 src-tauri/src/autostart.rs   start at login (#270): SMAppService login item (macOS), XDG autostart entry (Linux), per-user Run entry (Windows), quiet login launch
 src-tauri/src/menubar.rs     menu-bar-only mode (#270, macOS): the menu-bar dot — red while Betty listens — and its menu, close-hides-window

@@ -40,7 +40,7 @@ pub fn install_hook(app: AppHandle) {
             info.location().map(|l| (l.file(), l.line(), l.column())),
             &reason,
         );
-        crate::fault(
+        crate::app::fault(
             &app,
             Component::Capture,
             Kind::Internal,

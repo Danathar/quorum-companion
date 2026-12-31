@@ -88,7 +88,7 @@ impl Gate {
     /// "overrides:" row can be checked against what the run used.
     pub fn reporting(barge: Arc<Barge>, app: &tauri::AppHandle) -> Gate {
         for note in override_notes() {
-            crate::fault(
+            crate::app::fault(
                 app,
                 Component::Capture,
                 Kind::Config,

@@ -126,7 +126,7 @@ pub fn threshold_note() -> Option<String> {
 /// `complete_threshold`, first recording `threshold_note` as a configuration fault when there is one.
 pub fn reported_threshold(app: &tauri::AppHandle) -> f32 {
     if let Some(note) = threshold_note() {
-        crate::fault(
+        crate::app::fault(
             app,
             Component::Capture,
             Kind::Config,
