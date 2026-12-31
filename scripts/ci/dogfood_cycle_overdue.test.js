@@ -122,14 +122,20 @@ test("the plan's other rows are unchanged: dates still plan label edits, clean t
   ].sort());
 });
 
-test("the workflow echoes the plan's detail field inside its ::warning command", () => {
-  // The sanitised field is the one the run log sees: the nodate warning must read the
+test("the workflow echoes the plan's detail field inside its ::error command", () => {
+  // The sanitised field is the one the run log sees: the nodate annotation must read the
   // `${detail}` variable the loop reads from the plan, not the raw issue text.
   assert.match(
     workflow,
-    /::warning title=#\$n::[^\n]*\$\{detail\}/,
-    "the nodate warning no longer echoes the plan's ${detail} field",
+    /::error title=#\$n::[^\n]*\$\{detail\}/,
+    "the nodate annotation no longer echoes the plan's ${detail} field",
   );
+});
+
+test("a nodate item fails the run and is named in the step summary", () => {
+  assert.match(workflow, /nodate\)[\s\S]*?nodate=\$\(\(nodate \+ 1\)\)[\s\S]*?;;/, "nodate is not counted");
+  assert.match(workflow, /nodate\)[\s\S]*?>> "\$GITHUB_STEP_SUMMARY"[\s\S]*?;;/, "nodate is not in the summary");
+  assert.match(workflow, /if \[ "\$nodate" -gt 0 \]; then[\s\S]*?exit 1/, "nodate does not fail the run");
 });
 
 const ALERT_STEP = "Check the scheduled run alert still runs and passes";

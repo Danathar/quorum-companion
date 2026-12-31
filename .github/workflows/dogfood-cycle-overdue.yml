@@ -66,7 +66,7 @@ jobs:
           # needs an action, `number<TAB>action<TAB>date<TAB>detail`, with
           # action `add` (date passed, not yet labelled), `remove` (date
           # moved past today, label stale) or `nodate` (a Target date line
-          # with no readable date — flagged, never guessed).
+          # with no readable date — flagged, never guessed, and it fails the run).
           python3 -I - "$RUNNER_TEMP/issues.json" "$today" > "$RUNNER_TEMP/plan.tsv" <<'PY'
           import json, re, sys
           issues = json.load(open(sys.argv[1]))
@@ -81,7 +81,7 @@ jobs:
               has = "cycle/overdue" in labels
               d = re.search(r"\d{4}-\d{2}-\d{2}", m.group(1))
               if not d:
-                  # The detail is untrusted issue text, echoed into a `::warning`
+                  # The detail is untrusted issue text, echoed into a `::error`
                   # workflow command below: a line break or a `::` sequence in it
                   # would let whoever wrote the line forge further commands in
                   # the run log (#384), so neither may reach the echo. Line
@@ -99,6 +99,7 @@ jobs:
           PY
 
           touched=0
+          nodate=0
           while IFS=$'\t' read -r n action date detail; do
             [ -n "$n" ] || continue
             case "$action" in
@@ -115,7 +116,13 @@ jobs:
                 touched=$((touched + 1))
                 ;;
               nodate)
-                echo "::warning title=#$n::Target date line carries no YYYY-MM-DD date: '${detail}'"
+                # An unreadable date means the check cannot say whether the item is
+                # late, so it fails the run below (a warning on a green run
+                # reaches nobody) and names the item in the summary.
+                echo "::error title=#$n::Target date line carries no YYYY-MM-DD date: '${detail}'"
+                echo "- #$n: **Target date.** line carries no YYYY-MM-DD date ('${detail}') — overdue state cannot be checked" \
+                  >> "$GITHUB_STEP_SUMMARY"
+                nodate=$((nodate + 1))
                 ;;
             esac
           done < "$RUNNER_TEMP/plan.tsv"
@@ -124,6 +131,14 @@ jobs:
             echo "Checked the open dogfood-cycle items against $today (UTC); $touched label edit(s)."
             echo "Items already labelled or not yet overdue need no action and are not listed."
           } >> "$GITHUB_STEP_SUMMARY"
+
+          # Every other cannot-check path in the weekly checks fails its run so the
+          # scheduled-run alert opens a tracking issue; this one does the same until
+          # the item's date line is fixed.
+          if [ "$nodate" -gt 0 ]; then
+            echo "$nodate dogfood-cycle item(s) have no readable YYYY-MM-DD Target date; fix the line so the check can run." >&2
+            exit 1
+          fi
 
       - name: Check the scheduled run alert still runs and passes
         if: ${{ !cancelled() }}
