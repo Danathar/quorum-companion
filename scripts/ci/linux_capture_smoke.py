@@ -209,8 +209,16 @@ def cmd_capture_errors(helper):
         fail(f"{not_running} is unexpectedly running in the smoke-test graph: {entries}")
 
     for app, code, reason in (
-        ("no-such-meeting-app", 64, "unknown meeting app no-such-meeting-app"),
-        (not_running, 2, f"cannot capture {not_running}: it is not running"),
+        (
+            "no-such-meeting-app",
+            64,
+            "quorum-capture: unknown meeting app no-such-meeting-app",
+        ),
+        (
+            not_running,
+            2,
+            f"quorum-capture: cannot capture {not_running}: it is not running",
+        ),
     ):
         proc = subprocess.Popen(
             [helper, "capture", app],
